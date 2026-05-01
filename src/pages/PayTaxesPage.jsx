@@ -30,22 +30,22 @@ const byYear = CORETAX_MOCK.riwayat.reduce((acc, r) => {
 const historyChart = Object.entries(byYear).map(([tahun, jumlah]) => ({ tahun, jumlah }))
 
 const SECTORS = [
-  { key: 'education_pct',     label: 'Education',      icon: '📚', color: '#378ADD', desc: 'Schools, universities, vocational training' },
-  { key: 'health_pct',        label: 'Health',         icon: '🏥', color: '#1D9E75', desc: 'Hospitals, public health, medicine' },
-  { key: 'infrastructure_pct',label: 'Infrastructure', icon: '🏗️', color: '#EF9F27', desc: 'Roads, bridges, public transport' },
-  { key: 'defense_pct',       label: 'Defense',        icon: '🛡️', color: '#D85A30', desc: 'Military, national security, border' },
-  { key: 'social_pct',        label: 'Social Welfare', icon: '🤝', color: '#7F77DD', desc: 'Subsidies, social protection, housing' },
+  { key: 'education_pct',     label: 'Education',      icon: '📚', color: 'var(--color-sector-education)', desc: 'Schools, universities, vocational training' },
+  { key: 'health_pct',        label: 'Health',         icon: '🏥', color: 'var(--color-sector-health)',    desc: 'Hospitals, public health, medicine' },
+  { key: 'infrastructure_pct',label: 'Infrastructure', icon: '🏗️', color: 'var(--color-sector-infra)',     desc: 'Roads, bridges, public transport' },
+  { key: 'defense_pct',       label: 'Defense',        icon: '🛡️', color: 'var(--color-sector-defense)',   desc: 'Military, national security, border' },
+  { key: 'social_pct',        label: 'Social Welfare', icon: '🤝', color: 'var(--color-sector-social)',    desc: 'Subsidies, social protection, housing' },
 ]
 
 const INITIAL_VALUES = { education_pct: 25, health_pct: 20, infrastructure_pct: 20, defense_pct: 15, social_pct: 20 }
 
 // Default community aggregate fallback (shown before real data loads)
 const DEFAULT_COMMUNITY = [
-  { name: 'Education',      avg: 32, fill: '#378ADD' },
-  { name: 'Health',         avg: 27, fill: '#1D9E75' },
-  { name: 'Infrastructure', avg: 18, fill: '#EF9F27' },
-  { name: 'Defense',        avg: 10, fill: '#D85A30' },
-  { name: 'Social Welfare', avg: 13, fill: '#7F77DD' },
+  { name: 'Education',      avg: 32, fill: 'var(--color-sector-education)' },
+  { name: 'Health',         avg: 27, fill: 'var(--color-sector-health)'    },
+  { name: 'Infrastructure', avg: 18, fill: 'var(--color-sector-infra)'     },
+  { name: 'Defense',        avg: 10, fill: 'var(--color-sector-defense)'   },
+  { name: 'Social Welfare', avg: 13, fill: 'var(--color-sector-social)'    },
 ]
 
 function formatRupiah(n) {
@@ -73,7 +73,8 @@ function PieChart({ values }) {
     return { ...s, d }
   })
   return (
-    <svg width="140" height="140" viewBox="0 0 140 140">
+    <svg width="140" height="140" viewBox="0 0 140 140"
+      role="img" aria-label="Pie chart: distribusi alokasi anggaran per sektor">
       {slices.map(s => s.d && <path key={s.key} d={s.d} fill={s.color} />)}
       <circle cx="70" cy="70" r="32" fill="white" />
     </svg>
@@ -204,15 +205,18 @@ export default function PayTaxesPage() {
         {/* Payment history bar chart */}
         <div className="coretax-chart-wrap">
           <div className="coretax-chart-label">Total pembayaran per tahun</div>
-          <ResponsiveContainer width="100%" height={160}>
-            <BarChart data={historyChart} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="tahun" tick={{ fontSize: 12 }} />
-              <YAxis tickFormatter={v => `${(v / 1000000).toFixed(0)}jt`} tick={{ fontSize: 11 }} />
-              <Tooltip formatter={v => formatRupiah(v)} labelFormatter={l => `Tahun ${l}`} />
-              <Bar dataKey="jumlah" radius={[4, 4, 0, 0]} fill="#378ADD" />
-            </BarChart>
-          </ResponsiveContainer>
+          <figure aria-label="Bar chart: riwayat total pembayaran pajak per tahun">
+            <figcaption className="sr-only">Bar chart menampilkan total pembayaran pajak kamu setiap tahun dari 2021 hingga 2023.</figcaption>
+            <ResponsiveContainer width="100%" height={160}>
+              <BarChart data={historyChart} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <XAxis dataKey="tahun" tick={{ fontSize: 12 }} />
+                <YAxis tickFormatter={v => `${(v / 1000000).toFixed(0)}jt`} tick={{ fontSize: 11 }} />
+                <Tooltip formatter={v => formatRupiah(v)} labelFormatter={l => `Tahun ${l}`} />
+                <Bar dataKey="jumlah" radius={[4, 4, 0, 0]} fill="var(--color-sector-education)" />
+              </BarChart>
+            </ResponsiveContainer>
+          </figure>
         </div>
       </div>
 
@@ -246,7 +250,7 @@ export default function PayTaxesPage() {
             return (
               <div key={s.key} className="sector-card">
                 <div className="sector-header">
-                  <div className="sector-icon">{s.icon}</div>
+                  <div className="sector-icon" role="img" aria-label={s.label}>{s.icon}</div>
                   <div className="sector-name">{s.label}</div>
                   <div className="sector-pct" style={{ color: s.color }}>{values[s.key]}%</div>
                 </div>
@@ -317,23 +321,26 @@ export default function PayTaxesPage() {
         <p className="community-aggregate-sub">
           Rata-rata alokasi yang dipilih seluruh pengguna TaxVoice — suara kolektif warga.
         </p>
-        <ResponsiveContainer width="100%" height={220}>
-          <BarChart
-            data={communityData}
-            layout="vertical"
-            margin={{ top: 0, right: 40, left: 100, bottom: 0 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-            <XAxis type="number" unit="%" tick={{ fontSize: 12 }} domain={[0, 50]} />
-            <YAxis type="category" dataKey="name" tick={{ fontSize: 12 }} width={95} />
-            <Tooltip formatter={v => `${v}%`} />
-            <Bar dataKey="avg" radius={[0, 4, 4, 0]}>
-              {communityData.map((entry, i) => (
-                <Cell key={i} fill={entry.fill} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+        <figure aria-label="Bar chart: rata-rata alokasi anggaran komunitas TaxVoice">
+          <figcaption className="sr-only">Bar chart horizontal menampilkan rata-rata persentase alokasi anggaran yang dipilih oleh seluruh pengguna TaxVoice per sektor.</figcaption>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart
+              data={communityData}
+              layout="vertical"
+              margin={{ top: 0, right: 40, left: 100, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+              <XAxis type="number" unit="%" tick={{ fontSize: 12 }} domain={[0, 50]} />
+              <YAxis type="category" dataKey="name" tick={{ fontSize: 12 }} width={95} />
+              <Tooltip formatter={v => `${v}%`} />
+              <Bar dataKey="avg" radius={[0, 4, 4, 0]}>
+                {communityData.map((entry, i) => (
+                  <Cell key={i} fill={entry.fill} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </figure>
       </div>
 
     </div>

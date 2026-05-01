@@ -4,15 +4,17 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   LineChart, Line
 } from 'recharts'
+import { simulate, INDONESIA_BASELINE } from '../lib/simulationEngine.js'
+import { generateAnalysis } from '../lib/geminiAnalysis.js'
 
 // ─── Konstanta ───────────────────────────────────────────────────────────────
 
 const SECTORS = [
-  { key: 'education', label: 'Education', icon: '📚', color: '#378ADD', ideal: 25 },
-  { key: 'health', label: 'Health', icon: '🏥', color: '#1D9E75', ideal: 20 },
-  { key: 'infrastructure', label: 'Infrastructure', icon: '🏗️', color: '#EF9F27', ideal: 20 },
-  { key: 'defense', label: 'Defense', icon: '🛡️', color: '#D85A30', ideal: 10 },
-  { key: 'social', label: 'Social Welfare', icon: '🤝', color: '#7F77DD', ideal: 25 },
+  { key: 'education',     label: 'Education',      icon: '📚', color: 'var(--color-sector-education)', ideal: 25 },
+  { key: 'health',        label: 'Health',          icon: '🏥', color: 'var(--color-sector-health)',    ideal: 20 },
+  { key: 'infrastructure',label: 'Infrastructure',  icon: '🏗️', color: 'var(--color-sector-infra)',     ideal: 20 },
+  { key: 'defense',       label: 'Defense',         icon: '🛡️', color: 'var(--color-sector-defense)',   ideal: 10 },
+  { key: 'social',        label: 'Social Welfare',  icon: '🤝', color: 'var(--color-sector-social)',    ideal: 25 },
 ]
 
 const INITIAL_VALUES = {
@@ -175,6 +177,17 @@ const REFERENCES = [
   },
 ]
 
+// ─── Tab config ───────────────────────────────────────────────────────────────
+
+const TABS = ['overview', 'outcomes', 'charts', 'analysis', 'references']
+const TAB_LABELS = {
+  overview: 'Overview',
+  outcomes: 'Outcomes',
+  charts: 'Charts',
+  analysis: 'AI Analysis',
+  references: 'References',
+}
+
 // ─── Helper functions ─────────────────────────────────────────────────────────
 
 function calcSectorScore(value, ideal) {
@@ -184,11 +197,11 @@ function calcSectorScore(value, ideal) {
 }
 
 function getGrade(score) {
-  if (score >= 85) return { grade: 'A', label: 'Excellent', color: '#1D9E75' }
-  if (score >= 70) return { grade: 'B', label: 'Good', color: '#378ADD' }
-  if (score >= 50) return { grade: 'C', label: 'Fair', color: '#EF9F27' }
-  if (score >= 30) return { grade: 'D', label: 'Poor', color: '#D85A30' }
-  return { grade: 'F', label: 'Critical', color: '#c0392b' }
+  if (score >= 85) return { grade: 'A', label: 'Excellent', color: 'var(--color-grade-a)' }
+  if (score >= 70) return { grade: 'B', label: 'Good',      color: 'var(--color-grade-b)' }
+  if (score >= 50) return { grade: 'C', label: 'Fair',      color: 'var(--color-grade-c)' }
+  if (score >= 30) return { grade: 'D', label: 'Poor',      color: 'var(--color-grade-d)' }
+  return           { grade: 'F', label: 'Critical',         color: 'var(--color-grade-f)' }
 }
 
 function getInsight(key, value, ideal) {
@@ -205,6 +218,11 @@ function calcOverallScore(scores) {
   )
 }
 
+function fmtDelta(delta, decimals = 2) {
+  const sign = delta >= 0 ? '+' : ''
+  return `${sign}${delta.toFixed(decimals)}`
+}
+
 // ─── Komponen ─────────────────────────────────────────────────────────────────
 
 export default function SimulatorPage() {
@@ -212,6 +230,12 @@ export default function SimulatorPage() {
   const [result, setResult] = useState(null)
   const [history, setHistory] = useState([])
   const [activeTab, setActiveTab] = useState('overview')
+  const [simResult, setSimResult] = useState(null)
+  const [aiAnalysis, setAiAnalysis] = useState('')
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiError, setAiError] = useState(null)
+  const [projectionYears, setProjectionYears] = useState(5)
+  const [showFormula, setShowFormula] = useState(false)
 
   const total = SECTORS.reduce((sum, s) => sum + values[s.key], 0)
   const remaining = 100 - total
@@ -226,7 +250,8 @@ export default function SimulatorPage() {
     setValues(prev => ({ ...prev, [key]: clamped }))
   }
 
-  const handleSimulate = () => {
+  const handleSimulate = async () => {
+    // Scoring
     const scores = {}
     SECTORS.forEach(s => {
       scores[s.key] = calcSectorScore(values[s.key], s.ideal)
@@ -239,9 +264,46 @@ export default function SimulatorPage() {
       { run: prev.length + 1, overall, ...values },
     ])
     setActiveTab('overview')
+
+    // Simulation engine — deterministic projection
+    const sim = simulate(values, projectionYears)
+    setSimResult(sim)
+
+    // AI narrative analysis of the computed numbers
+    setAiLoading(true)
+    setAiAnalysis('')
+    setAiError(null)
+    try {
+      const text = await generateAnalysis(values, sim)
+      setAiAnalysis(text)
+    } catch (err) {
+      const is429 = err?.status === 429 || err?.message?.includes('429')
+      setAiError(is429 ? 'rate_limit' : 'generic')
+    } finally {
+      setAiLoading(false)
+    }
   }
 
-  // Data untuk charts
+  const retryAnalysis = async () => {
+    if (!simResult) return
+    setAiLoading(true)
+    setAiAnalysis('')
+    setAiError(null)
+    try {
+      const text = await generateAnalysis(
+        result.values,
+        simResult,
+      )
+      setAiAnalysis(text)
+    } catch (err) {
+      const is429 = err?.status === 429 || err?.message?.includes('429')
+      setAiError(is429 ? 'rate_limit' : 'generic')
+    } finally {
+      setAiLoading(false)
+    }
+  }
+
+  // Chart data
   const radarData = result
     ? SECTORS.map(s => ({
       sector: s.label,
@@ -259,6 +321,50 @@ export default function SimulatorPage() {
     : []
 
   const overallGrade = result ? getGrade(result.overall) : null
+
+  // Outcome indicator config
+  const OUTCOME_CARDS = simResult ? [
+    {
+      icon: '🌍',
+      label: 'Human Development Index',
+      value: simResult.projectedHDI.toFixed(3),
+      baseline: INDONESIA_BASELINE.indicators.hdi.toFixed(3),
+      delta: simResult.projectedHDI - INDONESIA_BASELINE.indicators.hdi,
+      higherIsBetter: true,
+      unit: '',
+      decimals: 3,
+    },
+    {
+      icon: '📉',
+      label: 'Poverty Rate',
+      value: simResult.projectedPoverty.toFixed(2) + '%',
+      baseline: INDONESIA_BASELINE.indicators.povertyRate.toFixed(2) + '%',
+      delta: simResult.projectedPoverty - INDONESIA_BASELINE.indicators.povertyRate,
+      higherIsBetter: false,
+      unit: 'pp',
+      decimals: 2,
+    },
+    {
+      icon: '📈',
+      label: 'GDP Growth (annual)',
+      value: simResult.projectedGDP.toFixed(1) + '%',
+      baseline: INDONESIA_BASELINE.indicators.gdpGrowth.toFixed(1) + '%',
+      delta: simResult.projectedGDP - INDONESIA_BASELINE.indicators.gdpGrowth,
+      higherIsBetter: true,
+      unit: 'pp',
+      decimals: 1,
+    },
+    {
+      icon: '🏛️',
+      label: 'Public Service Access',
+      value: simResult.projectedService.toFixed(1) + '%',
+      baseline: INDONESIA_BASELINE.indicators.serviceAccess.toFixed(1) + '%',
+      delta: simResult.projectedService - INDONESIA_BASELINE.indicators.serviceAccess,
+      higherIsBetter: true,
+      unit: 'pp',
+      decimals: 1,
+    },
+  ] : []
 
   return (
     <div className="simulator-page">
@@ -282,7 +388,7 @@ export default function SimulatorPage() {
             {SECTORS.map(s => (
               <div key={s.key} className="sim-sector">
                 <div className="sim-sector-header">
-                  <span className="sim-sector-icon">{s.icon}</span>
+                  <span className="sim-sector-icon" role="img" aria-label={s.label}>{s.icon}</span>
                   <span className="sim-sector-name">{s.label}</span>
                   <span className="sim-sector-ideal">Ideal: {s.ideal}%</span>
                   <span className="sim-sector-val" style={{ color: s.color }}>
@@ -293,9 +399,10 @@ export default function SimulatorPage() {
                   type="range"
                   className="sim-slider"
                   min={0}
-                  max={100}                    // ← selalu 100
+                  max={100}
                   step={1}
                   value={values[s.key]}
+                  aria-label={`${s.label} allocation — ${values[s.key]}%`}
                   style={{ '--sim-accent': remaining === 0 && values[s.key] < 100 ? '#ccc' : s.color }}
                   onChange={e => handleSlider(s.key, e.target.value)}
                 />
@@ -323,13 +430,29 @@ export default function SimulatorPage() {
             <div className="sim-total-row">
               <span className="sim-total-label">Total</span>
               <span className="sim-total-val"
-                style={{ color: isValid ? '#1D9E75' : '#EF9F27' }}>
+                style={{ color: isValid ? 'var(--color-grade-a)' : 'var(--color-grade-c)' }}>
                 {total}%
               </span>
             </div>
             {!isValid && (
               <div className="sim-total-hint">{remaining}% remaining</div>
             )}
+
+            {/* Year toggle */}
+            <div className="sim-year-toggle">
+              <span className="sim-year-label">Projection horizon</span>
+              <div className="sim-year-btns">
+                {[5, 10].map(y => (
+                  <button
+                    key={y}
+                    className={`sim-year-btn${projectionYears === y ? ' active' : ''}`}
+                    onClick={() => setProjectionYears(y)}
+                  >
+                    {y} yr
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <button
               className="sim-run-btn"
@@ -369,13 +492,13 @@ export default function SimulatorPage() {
 
               {/* Tabs */}
               <div className="sim-tabs">
-                {['overview', 'charts', 'analysis', 'references'].map(tab => (
+                {TABS.map(tab => (
                   <button
                     key={tab}
                     className={`sim-tab ${activeTab === tab ? 'active' : ''}`}
                     onClick={() => setActiveTab(tab)}
                   >
-                    {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                    {TAB_LABELS[tab]}
                   </button>
                 ))}
               </div>
@@ -416,58 +539,115 @@ export default function SimulatorPage() {
                 </div>
               )}
 
+              {/* Tab: Outcomes */}
+              {activeTab === 'outcomes' && (
+                <div className="sim-tab-content">
+                  <div className="sim-outcomes-header">
+                    <span className="sim-outcomes-horizon">
+                      {simResult.years}-year projection from Indonesia 2024 baseline
+                    </span>
+                  </div>
+
+                  <div className="sim-outcomes-grid">
+                    {OUTCOME_CARDS.map(card => {
+                      const isPositive = card.higherIsBetter
+                        ? card.delta >= 0
+                        : card.delta <= 0
+                      const deltaColor = Math.abs(card.delta) < 0.001
+                        ? '#94a3b8'
+                        : isPositive ? '#1D9E75' : '#D85A30'
+                      const deltaSign = card.delta >= 0 ? '+' : ''
+                      const deltaText = `${deltaSign}${card.delta.toFixed(card.decimals)}${card.unit ? ' ' + card.unit : ''}`
+
+                      return (
+                        <div key={card.label} className="sim-outcome-card">
+                          <div className="sim-outcome-icon">{card.icon}</div>
+                          <div className="sim-outcome-label">{card.label}</div>
+                          <div className="sim-outcome-value">{card.value}</div>
+                          <div className="sim-outcome-row">
+                            <span
+                              className="sim-outcome-delta"
+                              style={{ color: deltaColor }}
+                            >
+                              {deltaText}
+                            </span>
+                            <span className="sim-outcome-baseline">
+                              baseline {card.baseline}
+                            </span>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  <div className="sim-outcomes-footnote">
+                    Projections use aggregate IMF/World Bank economic multipliers for Indonesia.
+                    This is a simplified linear model for civic education — not a government-grade forecast.
+                  </div>
+                </div>
+              )}
+
               {/* Tab: Charts */}
               {activeTab === 'charts' && (
                 <div className="sim-tab-content">
 
                   <div className="sim-chart-section">
                     <div className="sim-chart-title">Sector Score — Radar Chart</div>
-                    <ResponsiveContainer width="100%" height={280}>
-                      <RadarChart data={radarData}>
-                        <PolarGrid />
-                        <PolarAngleAxis dataKey="sector" tick={{ fontSize: 11 }} />
-                        <Radar name="Your Score" dataKey="Your"
-                          stroke="#378ADD" fill="#378ADD" fillOpacity={0.35} />
-                        <Radar name="Perfect Score" dataKey="Ideal"
-                          stroke="#1D9E75" fill="#1D9E75" fillOpacity={0.1}
-                          strokeDasharray="4 4" />
-                        <Legend />
-                      </RadarChart>
-                    </ResponsiveContainer>
+                    <figure aria-label="Radar chart: alokasi kamu vs ideal per sektor">
+                      <figcaption className="sr-only">Radar chart membandingkan persentase alokasi kamu dengan alokasi ideal di 5 sektor: Pendidikan, Kesehatan, Infrastruktur, Pertahanan, dan Kesejahteraan Sosial.</figcaption>
+                      <ResponsiveContainer width="100%" height={280}>
+                        <RadarChart data={radarData}>
+                          <PolarGrid />
+                          <PolarAngleAxis dataKey="sector" tick={{ fontSize: 11 }} />
+                          <Radar name="Your Score" dataKey="Your"
+                            stroke="var(--color-sector-education)" fill="var(--color-sector-education)" fillOpacity={0.35} />
+                          <Radar name="Perfect Score" dataKey="Ideal"
+                            stroke="var(--color-sector-health)" fill="var(--color-sector-health)" fillOpacity={0.1}
+                            strokeDasharray="4 4" />
+                          <Legend />
+                        </RadarChart>
+                      </ResponsiveContainer>
+                    </figure>
                   </div>
 
                   <div className="sim-chart-section">
                     <div className="sim-chart-title">Your Allocation vs Ideal</div>
-                    <ResponsiveContainer width="100%" height={240}>
-                      <BarChart data={barData}
-                        margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                        <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                        <YAxis tick={{ fontSize: 11 }} unit="%" />
-                        <Tooltip formatter={v => v + '%'} />
-                        <Legend />
-                        <Bar dataKey="Your Allocation" fill="#378ADD" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="Ideal Allocation" fill="#1D9E75" radius={[4, 4, 0, 0]}
-                          fillOpacity={0.5} />
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <figure aria-label="Bar chart: alokasi kamu vs ideal per sektor">
+                      <figcaption className="sr-only">Bar chart menampilkan persentase alokasi kamu dibandingkan dengan alokasi ideal untuk setiap sektor anggaran.</figcaption>
+                      <ResponsiveContainer width="100%" height={240}>
+                        <BarChart data={barData}
+                          margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                          <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                          <YAxis tick={{ fontSize: 11 }} unit="%" />
+                          <Tooltip formatter={v => v + '%'} />
+                          <Legend />
+                          <Bar dataKey="Your Allocation" fill="var(--color-sector-education)" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="Ideal Allocation" fill="var(--color-sector-health)" radius={[4, 4, 0, 0]}
+                            fillOpacity={0.5} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </figure>
                   </div>
 
                   {history.length > 1 && (
                     <div className="sim-chart-section">
                       <div className="sim-chart-title">Score Trend Across Simulations</div>
-                      <ResponsiveContainer width="100%" height={200}>
-                        <LineChart data={history}
-                          margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                          <XAxis dataKey="run" label={{ value: 'Run', position: 'insideBottom', offset: -2, fontSize: 11 }} />
-                          <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-                          <Tooltip />
-                          <Line type="monotone" dataKey="overall" name="Overall Score"
-                            stroke="#7F77DD" strokeWidth={2}
-                            dot={{ fill: '#7F77DD', r: 5 }} />
-                        </LineChart>
-                      </ResponsiveContainer>
+                      <figure aria-label="Line chart: tren skor simulasi kamu">
+                        <figcaption className="sr-only">Line chart menunjukkan tren skor keseluruhan dari setiap kali kamu menjalankan simulasi.</figcaption>
+                        <ResponsiveContainer width="100%" height={200}>
+                          <LineChart data={history}
+                            margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                            <XAxis dataKey="run" label={{ value: 'Run', position: 'insideBottom', offset: -2, fontSize: 11 }} />
+                            <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+                            <Tooltip />
+                            <Line type="monotone" dataKey="overall" name="Overall Score"
+                              stroke="var(--color-sector-social)" strokeWidth={2}
+                              dot={{ fill: '#7F77DD', r: 5 }} />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </figure>
                       <div className="sim-chart-note">
                         Run the simulation multiple times with different allocations to track your score trend.
                       </div>
@@ -482,79 +662,155 @@ export default function SimulatorPage() {
                 </div>
               )}
 
-              {/* Tab: Analysis */}
+              {/* Tab: AI Analysis */}
               {activeTab === 'analysis' && (
                 <div className="sim-tab-content">
-                  <div className="sim-analysis-intro">
-                    The scoring model evaluates each sector based on deviation from
-                    evidence-based ideal allocations. Penalties scale with distance
-                    from the optimal point — small deviations are tolerated, but
-                    large gaps are penalized progressively.
+
+                  {/* AI narrative */}
+                  <div className="sim-ai-card">
+                    <div className="sim-ai-card-header">
+                      <span className="sim-ai-badge">✦ Gemini AI</span>
+                      <span className="sim-ai-horizon">{simResult?.years}-year analysis</span>
+                    </div>
+
+                    {aiLoading && (
+                      <div className="sim-ai-loading">
+                        <div className="sim-ai-spinner" />
+                        <span>Gemini is analyzing your allocation…</span>
+                      </div>
+                    )}
+
+                    {!aiLoading && aiAnalysis && (
+                      <>
+                        <div className="sim-ai-text">
+                          {aiAnalysis.split('\n').filter(p => p.trim()).map((para, i) => (
+                            <p key={i}>{para}</p>
+                          ))}
+                        </div>
+                        <div className="sim-ai-disclaimer">
+                          This analysis is generated by AI based on economic simulation data.
+                          It is for civic education purposes only.
+                        </div>
+                      </>
+                    )}
+
+                    {!aiLoading && aiError === 'rate_limit' && (
+                      <div className="sim-ai-error">
+                        <div className="sim-ai-error-title">API rate limit reached</div>
+                        <div className="sim-ai-error-text">
+                          The AI service is temporarily unavailable due to usage limits.
+                          Wait 30–60 seconds, then try again.
+                        </div>
+                        <button className="sim-ai-retry-btn" onClick={retryAnalysis}>
+                          ↺ Retry analysis
+                        </button>
+                      </div>
+                    )}
+
+                    {!aiLoading && aiError === 'generic' && (
+                      <div className="sim-ai-error">
+                        <div className="sim-ai-error-title">Analysis unavailable</div>
+                        <div className="sim-ai-error-text">
+                          Could not connect to the AI service. Check that
+                          VITE_OPENAI_API_KEY is set correctly in .env.local.
+                        </div>
+                        <button className="sim-ai-retry-btn" onClick={retryAnalysis}>
+                          ↺ Retry analysis
+                        </button>
+                      </div>
+                    )}
+
+                    {!aiLoading && !aiAnalysis && !aiError && (
+                      <div className="sim-ai-empty">
+                        Run the simulation to generate AI analysis.
+                      </div>
+                    )}
                   </div>
 
-                  <div className="sim-analysis-formula">
-                    <div className="sim-formula-title">Scoring Formula</div>
-                    <div className="sim-formula-box">
-                      <code>score = 100 − |allocation − ideal| × penalty</code>
-                      <div className="sim-formula-note">
-                        Penalty: ×2 if deviation ≤5% · ×3.5 if ≤10% · ×5 if &gt;10%
-                      </div>
-                    </div>
-                    <div className="sim-formula-title" style={{ marginTop: '1rem' }}>
-                      Overall Score (Weighted Average)
-                    </div>
-                    <div className="sim-formula-box">
-                      <code>overall = Σ (sector_score × weight)</code>
-                      <div className="sim-formula-note">
-                        Weights: Education 25% · Health 20% · Infrastructure 20% · Defense 15% · Social 20%
-                      </div>
-                    </div>
-                  </div>
+                  {/* Collapsible formula section */}
+                  <div className="sim-formula-collapse">
+                    <button
+                      className="sim-formula-toggle"
+                      onClick={() => setShowFormula(v => !v)}
+                    >
+                      {showFormula ? '▲' : '▼'} Scoring methodology
+                    </button>
 
-                  <div className="sim-analysis-table">
-                    <div className="sim-analysis-title">Breakdown per Sector</div>
-                    <table className="sim-table">
-                      <thead>
-                        <tr>
-                          <th>Sector</th>
-                          <th>Allocated</th>
-                          <th>Ideal</th>
-                          <th>Deviation</th>
-                          <th>Score</th>
-                          <th>Grade</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {SECTORS.map(s => {
-                          const score = result.scores[s.key]
-                          const grade = getGrade(score)
-                          const deviation = result.values[s.key] - s.ideal
-                          return (
-                            <tr key={s.key}>
-                              <td>{s.icon} {s.label}</td>
-                              <td>{result.values[s.key]}%</td>
-                              <td>{s.ideal}%</td>
-                              <td style={{
-                                color: deviation === 0 ? '#1D9E75'
-                                  : Math.abs(deviation) <= 5 ? '#EF9F27' : '#D85A30'
-                              }}>
-                                {deviation > 0 ? '+' : ''}{deviation}%
-                              </td>
-                              <td style={{ fontWeight: 600 }}>{score}</td>
-                              <td>
-                                <span className="sim-table-badge"
-                                  style={{
-                                    background: grade.color + '18',
-                                    color: grade.color,
-                                  }}>
-                                  {grade.grade}
-                                </span>
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
+                    {showFormula && (
+                      <>
+                        <div className="sim-analysis-intro">
+                          The scoring model evaluates each sector based on deviation from
+                          evidence-based ideal allocations. Penalties scale with distance
+                          from the optimal point — small deviations are tolerated, but
+                          large gaps are penalized progressively.
+                        </div>
+
+                        <div className="sim-analysis-formula">
+                          <div className="sim-formula-title">Scoring Formula</div>
+                          <div className="sim-formula-box">
+                            <code>score = 100 − |allocation − ideal| × penalty</code>
+                            <div className="sim-formula-note">
+                              Penalty: ×2 if deviation ≤5% · ×3.5 if ≤10% · ×5 if &gt;10%
+                            </div>
+                          </div>
+                          <div className="sim-formula-title" style={{ marginTop: '1rem' }}>
+                            Overall Score (Weighted Average)
+                          </div>
+                          <div className="sim-formula-box">
+                            <code>overall = Σ (sector_score × weight)</code>
+                            <div className="sim-formula-note">
+                              Weights: Education 25% · Health 20% · Infrastructure 20% · Defense 15% · Social 20%
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="sim-analysis-table">
+                          <div className="sim-analysis-title">Breakdown per Sector</div>
+                          <table className="sim-table">
+                            <thead>
+                              <tr>
+                                <th>Sector</th>
+                                <th>Allocated</th>
+                                <th>Ideal</th>
+                                <th>Deviation</th>
+                                <th>Score</th>
+                                <th>Grade</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {SECTORS.map(s => {
+                                const score = result.scores[s.key]
+                                const grade = getGrade(score)
+                                const deviation = result.values[s.key] - s.ideal
+                                return (
+                                  <tr key={s.key}>
+                                    <td>{s.icon} {s.label}</td>
+                                    <td>{result.values[s.key]}%</td>
+                                    <td>{s.ideal}%</td>
+                                    <td style={{
+                                      color: deviation === 0 ? '#1D9E75'
+                                        : Math.abs(deviation) <= 5 ? '#EF9F27' : '#D85A30'
+                                    }}>
+                                      {deviation > 0 ? '+' : ''}{deviation}%
+                                    </td>
+                                    <td style={{ fontWeight: 600 }}>{score}</td>
+                                    <td>
+                                      <span className="sim-table-badge"
+                                        style={{
+                                          background: grade.color + '18',
+                                          color: grade.color,
+                                        }}>
+                                        {grade.grade}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                )
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               )}

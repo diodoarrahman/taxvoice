@@ -49,6 +49,7 @@ export default function CommunityPage() {
           post_likes (id)
         `)
         .order('created_at', { ascending: false })
+        .limit(30)
 
       if (error) throw error
 

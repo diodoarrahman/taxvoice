@@ -355,7 +355,7 @@ function CTACelebrationGroup() {
 /* ── Testimonial cartoon avatar faces ──────────────────────── */
 function AvatarAndi() {
   return (
-    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-label="Andi">
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" role="img" aria-label="Avatar Andi">
       <circle cx="20" cy="20" r="20" fill="#1e3a8a"/>
       <circle cx="20" cy="17" r="10" fill="#f4b97e"/>
       <path d="M11 13 Q11 4 20 3 Q29 4 29 13 Q27 7 20 7 Q13 7 11 13Z" fill="#2d1b0e"/>
@@ -369,7 +369,7 @@ function AvatarAndi() {
 
 function AvatarSiti() {
   return (
-    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-label="Siti">
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" role="img" aria-label="Avatar Siti">
       <circle cx="20" cy="20" r="20" fill="#2563eb"/>
       <circle cx="20" cy="17" r="10" fill="#f4b97e"/>
       <path d="M10 13 Q10 3 20 2 Q30 3 30 13 Q28 6 20 6 Q12 6 10 13Z" fill="#1a1a1a"/>
@@ -738,7 +738,7 @@ export default function LandingPage() {
         <div className="impact__grid">
           <div className="impact__card reveal" data-delay="1">
             <div className="impact__card-photo">
-              <img src="https://picsum.photos/seed/pendidikanid/420/240" alt="" loading="lazy" width="420" height="240"/>
+              <img src="https://picsum.photos/seed/pendidikanid/420/240" alt="Ilustrasi alokasi anggaran pendidikan Indonesia" loading="lazy" width="420" height="240"/>
             </div>
             <span className="impact__card-num">20%</span>
             <span className="impact__card-title">Education</span>
@@ -748,7 +748,7 @@ export default function LandingPage() {
           </div>
           <div className="impact__card reveal" data-delay="2">
             <div className="impact__card-photo">
-              <img src="https://picsum.photos/seed/infrastruktur/420/240" alt="" loading="lazy" width="420" height="240"/>
+              <img src="https://picsum.photos/seed/infrastruktur/420/240" alt="Ilustrasi proyek infrastruktur jalan dan pelabuhan Indonesia" loading="lazy" width="420" height="240"/>
             </div>
             <span className="impact__card-num">Rp187T</span>
             <span className="impact__card-title">Infrastructure</span>
@@ -758,7 +758,7 @@ export default function LandingPage() {
           </div>
           <div className="impact__card reveal" data-delay="3">
             <div className="impact__card-photo">
-              <img src="https://picsum.photos/seed/sosialperlindungan/420/240" alt="" loading="lazy" width="420" height="240"/>
+              <img src="https://picsum.photos/seed/sosialperlindungan/420/240" alt="Ilustrasi program perlindungan sosial PKH dan BPNT" loading="lazy" width="420" height="240"/>
             </div>
             <span className="impact__card-num">Rp186T</span>
             <span className="impact__card-title">Social Protection</span>
@@ -768,7 +768,7 @@ export default function LandingPage() {
           </div>
           <div className="impact__card reveal" data-delay="4">
             <div className="impact__card-photo">
-              <img src="https://picsum.photos/seed/kesehatanid/420/240" alt="" loading="lazy" width="420" height="240"/>
+              <img src="https://picsum.photos/seed/kesehatanid/420/240" alt="Ilustrasi layanan kesehatan JKN dan rumah sakit" loading="lazy" width="420" height="240"/>
             </div>
             <span className="impact__card-num">Rp144T</span>
             <span className="impact__card-title">Healthcare</span>

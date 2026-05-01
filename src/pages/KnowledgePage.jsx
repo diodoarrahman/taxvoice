@@ -74,6 +74,7 @@ export default function KnowledgePage() {
       .from('articles')
       .select('id, title, category, read_time_min, created_at')
       .order('created_at', { ascending: false })
+      .limit(50)
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) console.error('Error fetching articles:', error)

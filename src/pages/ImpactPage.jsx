@@ -135,77 +135,86 @@ export default function ImpactPage() {
         <div className="chart-card">
           <h2>State Budget Allocation 2024</h2>
           <p>Government spending breakdown by sector (dummy data)</p>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={budgetAllocation}
-                cx="50%"
-                cy="50%"
-                outerRadius={100}
-                dataKey="value"
-                label={({ name, value }) => `${name} ${value}%`}
-              >
-                {budgetAllocation.map((_, index) => (
-                  <Cell key={index} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip formatter={(value) => `${value}%`} />
-            </PieChart>
-          </ResponsiveContainer>
+          <figure aria-label="Pie chart: alokasi anggaran negara 2024 per sektor">
+            <figcaption className="sr-only">Pie chart menampilkan distribusi persentase anggaran negara Indonesia 2024 berdasarkan sektor pengeluaran pemerintah.</figcaption>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={budgetAllocation}
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={100}
+                  dataKey="value"
+                  label={({ name, value }) => `${name} ${value}%`}
+                >
+                  {budgetAllocation.map((_, index) => (
+                    <Cell key={index} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(value) => `${value}%`} />
+              </PieChart>
+            </ResponsiveContainer>
+          </figure>
         </div>
 
         {/* Bar Chart */}
         <div className="chart-card">
           <h2>Tax Ratio by Country</h2>
           <p>Tax as a percentage of GDP (2025)</p>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={taxRatioData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="negara" tick={{ fontSize: 12 }} />
-              <YAxis unit="%" tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(value) => `${value}%`} />
-              <Bar dataKey="ratio" radius={[6, 6, 0, 0]}>
-                {taxRatioData.map((entry, index) => (
-                  <Cell
-                    key={index}
-                    fill={entry.negara === 'Indonesia' ? '#dc2626' : '#2563eb'}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <figure aria-label="Bar chart: rasio pajak terhadap PDB per negara">
+            <figcaption className="sr-only">Bar chart membandingkan rasio pajak terhadap PDB di berbagai negara. Indonesia ditandai dengan warna merah sebagai pembanding.</figcaption>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={taxRatioData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <XAxis dataKey="negara" tick={{ fontSize: 12 }} />
+                <YAxis unit="%" tick={{ fontSize: 12 }} />
+                <Tooltip formatter={(value) => `${value}%`} />
+                <Bar dataKey="ratio" radius={[6, 6, 0, 0]}>
+                  {taxRatioData.map((entry, index) => (
+                    <Cell
+                      key={index}
+                      fill={entry.negara === 'Indonesia' ? '#dc2626' : 'var(--color-primary-interactive)'}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </figure>
         </div>
 
         {/* Line Chart */}
         <div className="chart-card chart-card--full">
           <h2>Tax Revenue: Target vs Realization</h2>
           <p>In trillion IDR (2019–2024)</p>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={realisasiAPBN} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="tahun" tick={{ fontSize: 12 }} />
-              <YAxis unit="T" tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(value) => `Rp ${value} T`} />
-              <Legend />
-              <Line
-                type="monotone"
-                dataKey="target"
-                stroke="#94a3b8"
-                strokeWidth={2}
-                strokeDasharray="5 5"
-                dot={{ r: 4 }}
-                name="Target"
-              />
-              <Line
-                type="monotone"
-                dataKey="realisasi"
-                stroke="#2563eb"
-                strokeWidth={2.5}
-                dot={{ r: 4 }}
-                name="Realization"
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <figure aria-label="Line chart: target vs realisasi penerimaan pajak 2019–2024">
+            <figcaption className="sr-only">Line chart menampilkan perbandingan target dan realisasi penerimaan pajak Indonesia dalam triliun rupiah dari 2019 hingga 2024.</figcaption>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={realisasiAPBN} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <XAxis dataKey="tahun" tick={{ fontSize: 12 }} />
+                <YAxis unit="T" tick={{ fontSize: 12 }} />
+                <Tooltip formatter={(value) => `Rp ${value} T`} />
+                <Legend />
+                <Line
+                  type="monotone"
+                  dataKey="target"
+                  stroke="#94a3b8"
+                  strokeWidth={2}
+                  strokeDasharray="5 5"
+                  dot={{ r: 4 }}
+                  name="Target"
+                />
+                <Line
+                  type="monotone"
+                  dataKey="realisasi"
+                  stroke="var(--color-primary-interactive)"
+                  strokeWidth={2.5}
+                  dot={{ r: 4 }}
+                  name="Realization"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </figure>
         </div>
 
       </div>

@@ -3,8 +3,8 @@
    TaxVoice Global Styles
    Tailwind v4 via @tailwindcss/vite — CSS murni untuk komponen kustom
    ============================================================ */
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }
 /* --- Reset & Base --- */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -43,6 +43,24 @@ html {
   --radius-lg: 14px;
 
   --font-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+  /* Data visualization — sector colors */
+  --color-sector-education: #378ADD;
+  --color-sector-health:    #1D9E75;
+  --color-sector-infra:     #EF9F27;
+  --color-sector-defense:   #D85A30;
+  --color-sector-social:    #7F77DD;
+
+  /* Data visualization — grade colors */
+  --color-grade-a: #1D9E75;
+  --color-grade-b: #378ADD;
+  --color-grade-c: #EF9F27;
+  --color-grade-d: #D85A30;
+  --color-grade-f: #c0392b;
+
+  /* Impact card */
+  --color-impact-card-bg:     #f0f7ff;
+  --color-impact-card-border: #bfdbfe;
 }
 
 body {
@@ -838,8 +856,8 @@ body {
 }
 
 .impact__card {
-  background: #f0f7ff;
-  border: 0.5px solid #bfdbfe;
+  background: var(--color-impact-card-bg);
+  border: 0.5px solid var(--color-impact-card-border);
   border-radius: 12px;
   padding: 20px 14px;
   display: flex;
@@ -1067,7 +1085,13 @@ body {
   .impact__grid {
     grid-template-columns: 1fr 1fr;
   }
+}
 
+@media (max-width: 480px) {
+  .impact__grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
   .testimonials__grid {
     grid-template-columns: 1fr;
   }
@@ -2152,6 +2176,225 @@ body {
   font-weight: 500;
   margin-top: 3px;
 }
+
+/* Year toggle */
+.sim-year-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+.sim-year-label {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sim-year-btns {
+  display: flex;
+  gap: 4px;
+}
+.sim-year-btn {
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid oklch(88% 0.01 260);
+  background: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.sim-year-btn.active {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+/* Outcomes tab */
+.sim-outcomes-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 0.25rem;
+}
+.sim-outcomes-horizon {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-style: italic;
+}
+.sim-outcomes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+@media (max-width: 520px) { .sim-outcomes-grid { grid-template-columns: 1fr; } }
+
+.sim-outcome-card {
+  background: white;
+  border: 1px solid oklch(91% 0.01 260);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sim-outcome-icon { font-size: 1.25rem; line-height: 1; margin-bottom: 2px; }
+.sim-outcome-label {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+}
+.sim-outcome-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.sim-outcome-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.sim-outcome-delta {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.sim-outcome-baseline {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+.sim-outcomes-footnote {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  line-height: 1.6;
+  font-style: italic;
+  padding: 0 0.25rem;
+}
+
+/* AI Analysis tab */
+.sim-ai-card {
+  background: white;
+  border: 1px solid oklch(91% 0.01 260);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+.sim-ai-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.sim-ai-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  background: oklch(95% 0.02 260);
+  padding: 3px 9px;
+  border-radius: 20px;
+  letter-spacing: 0.03em;
+}
+.sim-ai-horizon {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+.sim-ai-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #64748b;
+  font-size: 0.85rem;
+  padding: 0.5rem 0;
+}
+.sim-ai-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid oklch(88% 0.01 260);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: sim-spin 0.7s linear infinite;
+}
+@keyframes sim-spin { to { transform: rotate(360deg); } }
+.sim-ai-text {
+  font-size: 0.88rem;
+  color: #334155;
+  line-height: 1.75;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.sim-ai-text p { margin: 0; }
+.sim-ai-disclaimer {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid oklch(93% 0.005 260);
+  font-size: 0.72rem;
+  color: #94a3b8;
+  font-style: italic;
+}
+.sim-ai-empty {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  padding: 0.5rem 0;
+}
+.sim-ai-error {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sim-ai-error-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #D85A30;
+}
+.sim-ai-error-text {
+  font-size: 0.82rem;
+  color: #64748b;
+  line-height: 1.6;
+}
+.sim-ai-retry-btn {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 6px 14px;
+  border-radius: 7px;
+  border: 1px solid oklch(88% 0.01 260);
+  background: white;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.sim-ai-retry-btn:hover { background: oklch(97% 0.01 260); }
+
+/* Collapsible formula section */
+.sim-formula-collapse {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.sim-formula-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  text-align: left;
+  letter-spacing: 0.02em;
+  transition: color 0.12s;
+}
+.sim-formula-toggle:hover { color: #1e293b; }
 
 /* ============================================
    COMMUNITY PAGE — tambahkan ke src/index.css
@@ -4350,6 +4593,7 @@ body {
 .reveal {
   opacity: 0;
   transform: translateY(24px);
+  will-change: transform, opacity;
   transition:
     opacity  0.65s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
@@ -4358,6 +4602,7 @@ body {
 .reveal.is-visible {
   opacity: 1;
   transform: translateY(0);
+  will-change: auto;
 }
 
 /* Directional variants */
@@ -5309,4 +5554,26 @@ body {
   .hero { padding: 48px 24px 60px; min-height: auto; }
   .cta { padding: 72px 24px; }
   .landing .landing-nav { padding: 0 20px; }
+}
+
+/* ── Utility — Accessibility ─────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Utility — Page loader (Suspense fallback) ───────────────── */
+.page-loader {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg);
 }

@@ -1,53 +1,55 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import Layout from './components/Layout'
-
-// Pages - semua masih stub, akan diisi satu per satu
-import LandingPage from './pages/LandingPage'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import PayTaxesPage from './pages/PayTaxesPage'
-import SimulatorPage from './pages/SimulatorPage'
-import KnowledgePage from './pages/KnowledgePage'
-import CreatePostPage from './pages/CreatePostPage'
-import KnowledgeDetailPage from './pages/KnowledgeDetailPage'
-import CommunityPage from './pages/CommunityPage'
-import CommunityDetailPage from './pages/CommunityDetailPage'
-import ImpactPage from './pages/ImpactPage'
-import ProfilePage from './pages/ProfilePage'
-import NotFoundPage from './pages/NotFoundPage'
 import ProtectedRoute from './components/ProtectedRoute'
+
+const LandingPage        = lazy(() => import('./pages/LandingPage'))
+const LoginPage          = lazy(() => import('./pages/LoginPage'))
+const RegisterPage       = lazy(() => import('./pages/RegisterPage'))
+const PayTaxesPage       = lazy(() => import('./pages/PayTaxesPage'))
+const SimulatorPage      = lazy(() => import('./pages/SimulatorPage'))
+const KnowledgePage      = lazy(() => import('./pages/KnowledgePage'))
+const CreatePostPage     = lazy(() => import('./pages/CreatePostPage'))
+const KnowledgeDetailPage = lazy(() => import('./pages/KnowledgeDetailPage'))
+const CommunityPage      = lazy(() => import('./pages/CommunityPage'))
+const CommunityDetailPage = lazy(() => import('./pages/CommunityDetailPage'))
+const ImpactPage         = lazy(() => import('./pages/ImpactPage'))
+const ProfilePage        = lazy(() => import('./pages/ProfilePage'))
+const NotFoundPage       = lazy(() => import('./pages/NotFoundPage'))
 
 export default function App() {
   return (
     <AuthProvider>
-    <BrowserRouter>
-      <Routes>
-        {/* Public routes - tanpa sidebar */}
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+      <BrowserRouter>
+        <Suspense fallback={<div className="page-loader" aria-label="Memuat halaman…" />}>
+          <Routes>
+            {/* Public routes - tanpa sidebar */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
 
-        {/* Authenticated routes - dengan sidebar */}
-        <Route element={
-          <ProtectedRoute>
-            <Layout />
-          </ProtectedRoute>}>
-          <Route path="/pay-taxes" element={<PayTaxesPage />} />
-          <Route path="/simulator" element={<SimulatorPage />} />
-          <Route path="/knowledge" element={<KnowledgePage />} />
-          <Route path="/knowledge/:id" element={<KnowledgeDetailPage />} />
-          <Route path="/community" element={<CommunityPage />} />
-          <Route path="/community/new" element={<CreatePostPage />} />
-          <Route path="/community/:id" element={<CommunityDetailPage />} />
-          <Route path="/impact" element={<ImpactPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-        </Route>
+            {/* Authenticated routes - dengan sidebar */}
+            <Route element={
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>}>
+              <Route path="/pay-taxes" element={<PayTaxesPage />} />
+              <Route path="/simulator" element={<SimulatorPage />} />
+              <Route path="/knowledge" element={<KnowledgePage />} />
+              <Route path="/knowledge/:id" element={<KnowledgeDetailPage />} />
+              <Route path="/community" element={<CommunityPage />} />
+              <Route path="/community/new" element={<CreatePostPage />} />
+              <Route path="/community/:id" element={<CommunityDetailPage />} />
+              <Route path="/impact" element={<ImpactPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+            </Route>
 
-        {/* 404 */}
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </BrowserRouter>
+            {/* 404 */}
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
     </AuthProvider>
   )
 }
