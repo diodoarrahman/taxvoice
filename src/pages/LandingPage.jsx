@@ -504,7 +504,7 @@ export default function LandingPage() {
         <div className="hero__illustration hero-enter" data-delay="3">
           <div className="hero__photo-frame">
             <img
-              src="https://picsum.photos/seed/indonesiacity/840/560"
+              src="public\indonesia city.jpg" // foto indonesia
               alt="Kota Indonesia"
               width="840"
               height="560"
@@ -625,8 +625,8 @@ export default function LandingPage() {
           <div className="problem__photo-col">
             <div className="problem__photo-frame">
               <img
-                src="https://picsum.photos/seed/wargaindonesia/480/640"
-                alt=""
+                src="public\warga.jpg" //warga indonesia
+                alt="Warga Indonesia"
                 loading="lazy"
                 width="480"
                 height="640"

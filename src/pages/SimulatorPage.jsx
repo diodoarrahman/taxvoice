@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis,
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -6,6 +6,7 @@ import {
 } from 'recharts'
 import { simulate, INDONESIA_BASELINE } from '../lib/simulationEngine.js'
 import { generateAnalysis } from '../lib/geminiAnalysis.js'
+import { sendChatMessage } from '../lib/geminiChat.js'
 
 // ─── Konstanta ───────────────────────────────────────────────────────────────
 
@@ -236,6 +237,16 @@ export default function SimulatorPage() {
   const [aiError, setAiError] = useState(null)
   const [projectionYears, setProjectionYears] = useState(5)
   const [showFormula, setShowFormula] = useState(false)
+  const [chatOpen, setChatOpen] = useState(false)
+  const [chatMessages, setChatMessages] = useState([])
+  const [chatInput, setChatInput] = useState('')
+  const [chatLoading, setChatLoading] = useState(false)
+
+  const chatBottomRef = useRef(null)
+
+  useEffect(() => {
+    chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [chatMessages, chatLoading])
 
   const total = SECTORS.reduce((sum, s) => sum + values[s.key], 0)
   const remaining = 100 - total
@@ -264,6 +275,11 @@ export default function SimulatorPage() {
       { run: prev.length + 1, overall, ...values },
     ])
     setActiveTab('overview')
+    setChatOpen(true)
+    setChatMessages([{
+      role: 'model',
+      text: `Simulation complete! You scored ${overall}/100 (Grade ${getGrade(overall).grade}). Ask me anything about your allocation or the projected outcomes.`,
+    }])
 
     // Simulation engine — deterministic projection
     const sim = simulate(values, projectionYears)
@@ -300,6 +316,41 @@ export default function SimulatorPage() {
       setAiError(is429 ? 'rate_limit' : 'generic')
     } finally {
       setAiLoading(false)
+    }
+  }
+
+  function buildChatContext() {
+    if (!result || !simResult) return null
+    return {
+      allocation: result.values,
+      overallScore: result.overall,
+      grade: getGrade(result.overall).grade,
+      hdi: simResult.projectedHDI.toFixed(3),
+      poverty: simResult.projectedPoverty.toFixed(2),
+      gdp: simResult.projectedGDP.toFixed(1),
+      years: simResult.years,
+    }
+  }
+
+  const handleSendChat = async () => {
+    const msg = chatInput.trim()
+    if (!msg || chatLoading) return
+    setChatMessages(prev => [...prev, { role: 'user', text: msg }])
+    setChatInput('')
+    setChatLoading(true)
+    try {
+      const reply = await sendChatMessage(msg, chatMessages, buildChatContext())
+      setChatMessages(prev => [...prev, { role: 'model', text: reply }])
+    } catch (err) {
+      const is429 = err?.status === 429
+      setChatMessages(prev => [...prev, {
+        role: 'model',
+        text: is429
+          ? 'Rate limit reached. Please wait 30–60 seconds before trying again.'
+          : 'Sorry, I could not connect to the AI service. Please try again.',
+      }])
+    } finally {
+      setChatLoading(false)
     }
   }
 
@@ -378,7 +429,7 @@ export default function SimulatorPage() {
         </p>
       </div>
 
-      <div className="sim-layout">
+      <div className={`sim-layout${chatOpen && result ? ' chat-open' : ''}`}>
 
         {/* ── Panel Kiri: Sliders ── */}
         <div className="sim-left">
@@ -669,7 +720,7 @@ export default function SimulatorPage() {
                   {/* AI narrative */}
                   <div className="sim-ai-card">
                     <div className="sim-ai-card-header">
-                      <span className="sim-ai-badge">✦ Gemini AI</span>
+                      <span className="sim-ai-badge">✦ Gemini 2.5 Flash</span>
                       <span className="sim-ai-horizon">{simResult?.years}-year analysis</span>
                     </div>
 
@@ -712,7 +763,7 @@ export default function SimulatorPage() {
                         <div className="sim-ai-error-title">Analysis unavailable</div>
                         <div className="sim-ai-error-text">
                           Could not connect to the AI service. Check that
-                          VITE_OPENAI_API_KEY is set correctly in .env.local.
+                          VITE_GEMINI_KEY is set correctly in .env.
                         </div>
                         <button className="sim-ai-retry-btn" onClick={retryAnalysis}>
                           ↺ Retry analysis
@@ -850,6 +901,57 @@ export default function SimulatorPage() {
             </>
           )}
         </div>
+
+        {/* ── Chat Panel ── */}
+        {chatOpen && result && (
+          <div className="sim-chat-panel">
+            <div className="sim-chat-header">
+              <span className="sim-chat-title">🤖 TaxBot</span>
+              <button
+                className="sim-chat-close"
+                onClick={() => setChatOpen(false)}
+                aria-label="Close TaxBot chat"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="sim-chat-messages">
+              {chatMessages.map((msg, i) => (
+                <div key={i} className={`sim-chat-msg sim-chat-msg--${msg.role}`}>
+                  {msg.text}
+                </div>
+              ))}
+              {chatLoading && (
+                <div className="sim-chat-msg sim-chat-msg--model sim-chat-typing">
+                  <span /><span /><span />
+                </div>
+              )}
+              <div ref={chatBottomRef} />
+            </div>
+
+            <div className="sim-chat-input-row">
+              <input
+                className="sim-chat-input"
+                type="text"
+                placeholder="Ask TaxBot anything…"
+                value={chatInput}
+                onChange={e => setChatInput(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && !chatLoading && handleSendChat()}
+                disabled={chatLoading}
+                aria-label="Chat message input"
+              />
+              <button
+                className="sim-chat-send"
+                onClick={handleSendChat}
+                disabled={chatLoading || !chatInput.trim()}
+                aria-label="Send message"
+              >
+                ↑
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

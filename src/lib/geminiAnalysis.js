@@ -1,19 +1,25 @@
-import OpenAI from 'openai'
 import { INDONESIA_BASELINE } from './simulationEngine.js'
 
-const client = new OpenAI({
-  apiKey: import.meta.env.VITE_OPENAI_API_KEY,
-  dangerouslyAllowBrowser: true,
-})
+const GEMINI_URL =
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
 
 export async function generateAnalysis(userAllocation, simResult) {
-  const response = await client.chat.completions.create({
-    model: 'gpt-4o-mini',
-    messages: [{ role: 'user', content: buildPrompt(userAllocation, simResult) }],
-    max_tokens: 400,
-    temperature: 0.7,
+  const res = await fetch(`${GEMINI_URL}?key=${import.meta.env.VITE_GEMINI_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: buildPrompt(userAllocation, simResult) }] }],
+    }),
   })
-  return response.choices[0].message.content
+
+  if (!res.ok) {
+    const err = new Error(`Gemini ${res.status}`)
+    err.status = res.status
+    throw err
+  }
+
+  const data = await res.json()
+  return data.candidates[0].content.parts[0].text
 }
 
 function fmt(delta) {
