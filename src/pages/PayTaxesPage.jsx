@@ -99,6 +99,7 @@ export default function PayTaxesPage() {
       const { data } = await supabase
         .from('preferences')
         .select('education_pct, health_pct, infrastructure_pct, defense_pct, social_pct')
+        .limit(500)
 
       if (data && data.length > 0) {
         const n = data.length

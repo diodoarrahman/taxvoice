@@ -1,17 +1,10 @@
-import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { useAuth } from '../context/AuthContext'
 
 export default function ProtectedRoute({ children }) {
-  const [session, setSession] = useState(undefined)
+  const { user } = useAuth()
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-    })
-  }, [])
-
-  if (session === undefined) return null
-  if (session === null) return <Navigate to="/login" />
+  if (user === undefined) return <div className="page-loader" aria-label="Memuat halaman…" />
+  if (user === null) return <Navigate to="/login" replace />
   return children
 }
